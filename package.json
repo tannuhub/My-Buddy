@@ -1,0 +1,8 @@
+{
+  "name": "my-buddy",
+  "version": "1.0.0",
+  "description": "A friendly college companion",
+  "main": "server.js",
+  "scripts": { "start": "node server.js", "dev": "node server.js" },
+  "engines": { "node": ">=18" }
+}

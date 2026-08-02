@@ -1,0 +1,87 @@
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const port = process.env.PORT || 3000;
+const publicDir = path.join(__dirname, 'public');
+const dataFile = path.join(__dirname, 'data.json');
+const sessions = new Map();
+const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+function seed() { return { users: [], sessions: {} }; }
+function normalize(db) {
+  db.users ||= [];
+  db.sessions ||= {};
+  db.users.forEach(user => { user.tasks ||= []; user.classes ||= []; user.monthlyGoals ||= []; user.weeklyGoals ||= []; user.breakPlans ||= []; });
+  return db;
+}
+function readData() { try { return normalize(JSON.parse(fs.readFileSync(dataFile, 'utf8'))); } catch { return seed(); } }
+function writeData(data) { fs.writeFileSync(dataFile, JSON.stringify(normalize(data), null, 2)); }
+function hash(password, salt = crypto.randomBytes(16).toString('hex')) { return `${salt}:${crypto.scryptSync(password, salt, 64).toString('hex')}`; }
+function match(password, stored) { const [salt, value] = stored.split(':'); return crypto.timingSafeEqual(Buffer.from(value, 'hex'), crypto.scryptSync(password, salt, 64)); }
+function body(req) { return new Promise((resolve, reject) => { let data = ''; req.on('data', c => data += c); req.on('end', () => { try { resolve(JSON.parse(data || '{}')); } catch (e) { reject(e); } }); }); }
+function auth(req) { const token = (req.headers.cookie || '').match(/buddy_session=([^;]+)/)?.[1]; return token && (sessions.get(token) || readData().sessions[token]); }
+function send(res, code, data, headers = {}) { res.writeHead(code, { 'Content-Type': 'application/json', ...headers }); res.end(JSON.stringify(data)); }
+function syncGoalProgress(user) {
+  user.monthlyGoals ||= []; user.weeklyGoals ||= [];
+  user.weeklyGoals.forEach(goal => {
+    const linkedTasks = user.tasks.filter(task => task.weeklyGoalId === goal.id);
+    if (linkedTasks.length) goal.progress = Math.round(linkedTasks.filter(task => task.done).length / linkedTasks.length * 100);
+    goal.completed = goal.progress === 100;
+  });
+  user.monthlyGoals.forEach(goal => {
+    const linkedWeeks = user.weeklyGoals.filter(week => week.monthlyGoalId === goal.id);
+    if (linkedWeeks.length) goal.progress = Math.round(linkedWeeks.reduce((sum, week) => sum + (week.progress || 0), 0) / linkedWeeks.length);
+    goal.completed = goal.progress === 100;
+  });
+}
+function publicUser(user) { syncGoalProgress(user); return { name: user.name, email: user.email, tasks: user.tasks || [], classes: user.classes || [], monthlyGoals: user.monthlyGoals || [], weeklyGoals: user.weeklyGoals || [], breakPlans: user.breakPlans || [] }; }
+function validClass(item) { return item && item.subject?.trim() && item.teacher?.trim() && item.room?.trim() && days.includes(item.day) && /^\d{2}:\d{2}$/.test(item.startTime) && /^\d{2}:\d{2}$/.test(item.endTime) && item.startTime < item.endTime; }
+function classPayload(item) { return { subject: item.subject.trim(), teacher: item.teacher.trim(), room: item.room.trim(), day: item.day, startTime: item.startTime, endTime: item.endTime }; }
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, `http://${req.headers.host}`);
+  try {
+    if (url.pathname === '/api/signup' && req.method === 'POST') {
+      const { name, email, password } = await body(req);
+      if (!name || !email || !password || password.length < 6) return send(res, 400, { error: 'Please enter a name, email, and a password of at least 6 characters.' });
+      const db = readData(); if (db.users.some(u => u.email === email.toLowerCase())) return send(res, 409, { error: 'An account with this email already exists.' });
+      const user = { id: crypto.randomUUID(), name: name.trim(), email: email.toLowerCase(), password: hash(password), tasks: [], classes: [], monthlyGoals: [], weeklyGoals: [], breakPlans: [] }; db.users.push(user); writeData(db);
+      const token = crypto.randomUUID(); sessions.set(token, user.id); db.sessions[token] = user.id; writeData(db); return send(res, 201, { user: publicUser(user) }, { 'Set-Cookie': `buddy_session=${token}; HttpOnly; SameSite=Lax; Path=/` });
+    }
+    if (url.pathname === '/api/login' && req.method === 'POST') {
+      const { email, password } = await body(req); const user = readData().users.find(u => u.email === (email || '').toLowerCase());
+      if (!user || !match(password || '', user.password)) return send(res, 401, { error: 'Incorrect email or password.' });
+      const token = crypto.randomUUID(); sessions.set(token, user.id); const db = readData(); db.sessions[token] = user.id; writeData(db); return send(res, 200, { user: publicUser(user) }, { 'Set-Cookie': `buddy_session=${token}; HttpOnly; SameSite=Lax; Path=/` });
+    }
+    if (url.pathname === '/api/logout' && req.method === 'POST') { const token = (req.headers.cookie || '').match(/buddy_session=([^;]+)/)?.[1]; sessions.delete(token); const db = readData(); delete db.sessions[token]; writeData(db); return send(res, 200, { ok: true }, { 'Set-Cookie': 'buddy_session=; Max-Age=0; Path=/' }); }
+    if (url.pathname === '/api/me') { const id = auth(req); const user = readData().users.find(u => u.id === id); return user ? send(res, 200, { user: publicUser(user) }) : send(res, 401, { error: 'Not signed in' }); }
+
+    if (url.pathname === '/api/tasks' && req.method === 'POST') { const id = auth(req); if (!id) return send(res, 401, {}); const { text, description = '', priority = 'Medium', dueDate = '', estimatedMinutes = 30, weeklyGoalId = '' } = await body(req); if (!text?.trim()) return send(res, 400, { error: 'Please add a task.' }); const db = readData(); const user = db.users.find(u => u.id === id); user.tasks.push({ id: crypto.randomUUID(), text: text.trim(), description: description.trim(), done: false, priority, dueDate, estimatedMinutes: Math.max(5, Number(estimatedMinutes) || 30), weeklyGoalId }); syncGoalProgress(user); writeData(db); return send(res, 201, { user: publicUser(user) }); }
+    if (url.pathname.startsWith('/api/tasks/') && req.method === 'PATCH') { const id = auth(req); if (!id) return send(res, 401, {}); const db = readData(); const user = db.users.find(u => u.id === id); const task = user?.tasks?.find(t => t.id === url.pathname.split('/').pop()); if (!task) return send(res, 404, {}); task.done = !task.done; syncGoalProgress(user); writeData(db); return send(res, 200, { user: publicUser(user) }); }
+    if (url.pathname.startsWith('/api/tasks/') && req.method === 'PUT') { const id = auth(req); if (!id) return send(res, 401, { error: 'Your session has expired. Please log in again.' }); const input = await body(req); const db = readData(); const user = db.users.find(u => u.id === id); const task = user?.tasks?.find(t => t.id === url.pathname.split('/').pop()); if (!task || !input.text?.trim()) return send(res, 400, { error: 'Please provide a task title.' }); Object.assign(task, { text: input.text.trim(), description: (input.description || '').trim(), priority: input.priority || 'Medium', dueDate: input.dueDate || '', estimatedMinutes: Math.max(5, Number(input.estimatedMinutes) || 30), weeklyGoalId: input.weeklyGoalId || '' }); syncGoalProgress(user); writeData(db); return send(res, 200, { user: publicUser(user) }); }
+    if (url.pathname.startsWith('/api/tasks/') && req.method === 'DELETE') { const id = auth(req); if (!id) return send(res, 401, { error: 'Your session has expired. Please log in again.' }); const db = readData(); const user = db.users.find(u => u.id === id); if (!user) return send(res, 401, {}); const before = user.tasks.length; user.tasks = user.tasks.filter(task => task.id !== url.pathname.split('/').pop()); if (before === user.tasks.length) return send(res, 404, { error: 'Task not found.' }); syncGoalProgress(user); writeData(db); return send(res, 200, { user: publicUser(user) }); }
+
+    if (url.pathname === '/api/goals' && req.method === 'GET') { const id = auth(req); const user = readData().users.find(u => u.id === id); return user ? send(res, 200, { monthlyGoals: user.monthlyGoals, weeklyGoals: user.weeklyGoals }) : send(res, 401, { error: 'Your session has expired. Please log in again.' }); }
+    if (url.pathname === '/api/goals/monthly' && req.method === 'POST') { const id = auth(req); if (!id) return send(res, 401, { error: 'Your session has expired. Please log in again.' }); const { title, description = '', category = 'Other', targetMonth = '' } = await body(req); if (!title?.trim() || !targetMonth) return send(res, 400, { error: 'Please add a title and target month.' }); const db = readData(); const user = db.users.find(u => u.id === id); if (!user) return send(res, 401, { error: 'Your session has expired. Please log in again.' }); user.monthlyGoals ||= []; user.monthlyGoals.push({ id: crypto.randomUUID(), title: title.trim(), description: description.trim(), category, targetMonth, progress: 0, completed: false }); writeData(db); return send(res, 201, { user: publicUser(user) }); }
+    if (url.pathname === '/api/goals/weekly' && req.method === 'POST') { const id = auth(req); if (!id) return send(res, 401, { error: 'Your session has expired. Please log in again.' }); const { title, description = '', category = 'Other', weekStart, weekEnd, monthlyGoalId = '' } = await body(req); if (!title?.trim() || !weekStart || !weekEnd || weekStart > weekEnd) return send(res, 400, { error: 'Please add a title and valid week dates.' }); const db = readData(); const user = db.users.find(u => u.id === id); if (!user) return send(res, 401, { error: 'Your session has expired. Please log in again.' }); user.weeklyGoals ||= []; user.monthlyGoals ||= []; if (monthlyGoalId && !user.monthlyGoals.some(goal => goal.id === monthlyGoalId)) return send(res, 400, { error: 'Choose one of your own monthly goals, or leave it unlinked.' }); user.weeklyGoals.push({ id: crypto.randomUUID(), title: title.trim(), description: description.trim(), category, weekStart, weekEnd, monthlyGoalId, progress: 0, completed: false }); syncGoalProgress(user); writeData(db); return send(res, 201, { user: publicUser(user) }); }
+    if (url.pathname.match(/^\/api\/goals\/(monthly|weekly)\/[^/]+$/) && req.method === 'PATCH') { const [, kind, goalId] = url.pathname.match(/^\/api\/goals\/(monthly|weekly)\/([^/]+)$/); const id = auth(req); if (!id) return send(res, 401, {}); const db = readData(); const user = db.users.find(u => u.id === id); const collection = kind === 'monthly' ? user?.monthlyGoals : user?.weeklyGoals; const goal = collection?.find(item => item.id === goalId); if (!goal) return send(res, 404, {}); goal.completed = !goal.completed; goal.progress = goal.completed ? 100 : 0; syncGoalProgress(user); writeData(db); return send(res, 200, { user: publicUser(user) }); }
+    if (url.pathname.match(/^\/api\/goals\/(monthly|weekly)\/[^/]+$/) && req.method === 'PUT') { const [, kind, goalId] = url.pathname.match(/^\/api\/goals\/(monthly|weekly)\/([^/]+)$/); const id = auth(req); if (!id) return send(res, 401, {}); const input = await body(req); const db = readData(); const user = db.users.find(u => u.id === id); const collection = kind === 'monthly' ? user?.monthlyGoals : user?.weeklyGoals; const goal = collection?.find(item => item.id === goalId); if (!goal || !input.title?.trim()) return send(res, 400, { error: 'Please provide a goal title.' }); Object.assign(goal, { title: input.title.trim(), description: (input.description || '').trim(), category: input.category || 'Other' }); if (kind === 'monthly') goal.targetMonth = input.targetMonth || goal.targetMonth; else { goal.weekStart = input.weekStart || goal.weekStart; goal.weekEnd = input.weekEnd || goal.weekEnd; goal.monthlyGoalId = input.monthlyGoalId || ''; } syncGoalProgress(user); writeData(db); return send(res, 200, { user: publicUser(user) }); }
+    if (url.pathname.match(/^\/api\/goals\/(monthly|weekly)\/[^/]+$/) && req.method === 'DELETE') { const [, kind, goalId] = url.pathname.match(/^\/api\/goals\/(monthly|weekly)\/([^/]+)$/); const id = auth(req); if (!id) return send(res, 401, {}); const db = readData(); const user = db.users.find(u => u.id === id); if (!user) return send(res, 401, {}); if (kind === 'monthly') { user.monthlyGoals = user.monthlyGoals.filter(goal => goal.id !== goalId); user.weeklyGoals.forEach(goal => { if (goal.monthlyGoalId === goalId) goal.monthlyGoalId = ''; }); } else { user.weeklyGoals = user.weeklyGoals.filter(goal => goal.id !== goalId); user.tasks.forEach(task => { if (task.weeklyGoalId === goalId) task.weeklyGoalId = ''; }); } syncGoalProgress(user); writeData(db); return send(res, 200, { user: publicUser(user) }); }
+
+    if (url.pathname === '/api/break-plans' && req.method === 'POST') { const id = auth(req); if (!id) return send(res, 401, { error: 'Your session has expired. Please log in again.' }); const { day, startTime, endTime, activity, description = '' } = await body(req); if (!days.includes(day) || !/^\d{2}:\d{2}$/.test(startTime || '') || !/^\d{2}:\d{2}$/.test(endTime || '') || !activity?.trim()) return send(res, 400, { error: 'Please choose a break and activity.' }); const db = readData(); const user = db.users.find(u => u.id === id); user.breakPlans ||= []; const existing = user.breakPlans.find(plan => plan.day === day && plan.startTime === startTime && plan.endTime === endTime); if (existing) return send(res, 409, { error: 'This break already has a plan. Edit or clear it instead.' }); user.breakPlans.push({ id: crypto.randomUUID(), day, startTime, endTime, activity: activity.trim(), description: description.trim() }); writeData(db); return send(res, 201, { user: publicUser(user) }); }
+    if (url.pathname.startsWith('/api/break-plans/') && req.method === 'PUT') { const id = auth(req); if (!id) return send(res, 401, { error: 'Your session has expired. Please log in again.' }); const { activity, description = '' } = await body(req); const db = readData(); const user = db.users.find(u => u.id === id); const plan = user?.breakPlans?.find(item => item.id === url.pathname.split('/').pop()); if (!plan || !activity?.trim()) return send(res, 400, { error: 'Please provide an activity.' }); plan.activity = activity.trim(); plan.description = description.trim(); writeData(db); return send(res, 200, { user: publicUser(user) }); }
+    if (url.pathname.startsWith('/api/break-plans/') && req.method === 'DELETE') { const id = auth(req); if (!id) return send(res, 401, { error: 'Your session has expired. Please log in again.' }); const db = readData(); const user = db.users.find(u => u.id === id); if (!user) return send(res, 401, {}); user.breakPlans = (user.breakPlans || []).filter(item => item.id !== url.pathname.split('/').pop()); writeData(db); return send(res, 200, { user: publicUser(user) }); }
+
+    if (url.pathname === '/api/classes' && req.method === 'GET') { const id = auth(req); const user = readData().users.find(u => u.id === id); return user ? send(res, 200, { classes: user.classes }) : send(res, 401, {}); }
+    if (url.pathname === '/api/classes' && req.method === 'POST') { const id = auth(req); if (!id) return send(res, 401, { error: 'Please log in to save a class.' }); const item = await body(req); if (!validClass(item)) return send(res, 400, { error: 'Please complete every class field with a valid time range.' }); const db = readData(); const user = db.users.find(u => u.id === id); if (!user) return send(res, 401, { error: 'Your session has expired. Please log in again.' }); user.classes ||= []; user.classes.push({ id: crypto.randomUUID(), ...classPayload(item) }); writeData(db); return send(res, 201, { classes: user.classes }); }
+    if (url.pathname.startsWith('/api/classes/') && req.method === 'PUT') { const id = auth(req); if (!id) return send(res, 401, {}); const item = await body(req); if (!validClass(item)) return send(res, 400, { error: 'Please complete every class field with a valid time range.' }); const db = readData(); const user = db.users.find(u => u.id === id); const existing = user?.classes?.find(c => c.id === url.pathname.split('/').pop()); if (!existing) return send(res, 404, {}); Object.assign(existing, classPayload(item)); writeData(db); return send(res, 200, { classes: user.classes }); }
+    if (url.pathname.startsWith('/api/classes/') && req.method === 'DELETE') { const id = auth(req); if (!id) return send(res, 401, {}); const db = readData(); const user = db.users.find(u => u.id === id); if (!user) return send(res, 401, {}); const before = user.classes.length; user.classes = user.classes.filter(c => c.id !== url.pathname.split('/').pop()); if (before === user.classes.length) return send(res, 404, {}); writeData(db); return send(res, 200, { classes: user.classes }); }
+
+    const file = url.pathname === '/' ? 'index.html' : url.pathname.slice(1); const filePath = path.join(publicDir, file);
+    if (!filePath.startsWith(publicDir) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) { res.writeHead(404); return res.end('Not found'); }
+    const type = file.endsWith('.css') ? 'text/css' : file.endsWith('.js') ? 'application/javascript' : 'text/html'; res.writeHead(200, { 'Content-Type': type }); fs.createReadStream(filePath).pipe(res);
+  } catch { send(res, 500, { error: 'Something went wrong. Please try again.' }); }
+});
+server.listen(port, () => console.log(`My Buddy is ready at http://localhost:${port}`));

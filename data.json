@@ -1,0 +1,271 @@
+{
+  "users": [
+    {
+      "id": "576fa6b9-cf28-44bc-9c61-8af2c8816cc9",
+      "name": "Tannu Priya",
+      "email": "tannu30tp@gmail.com",
+      "password": "7fc32903c948560fc0c27e024fcdaac4:e4bea326dc5be6a90b0c51391c37fa3a2f56bc79fa2cdf03659024072fb56c1ef4ea87a611ebdf531e9eca68eb992c281f02b777ac384b833a9b802ceec86d92",
+      "tasks": [],
+      "classes": [],
+      "monthlyGoals": [],
+      "weeklyGoals": [],
+      "breakPlans": []
+    },
+    {
+      "id": "d02670aa-48d7-4482-8f4a-655b090fa01d",
+      "name": "Tannu",
+      "email": "2025321797.tannu@ug.sharda.ac.in",
+      "password": "588a02745bc16a499f61b5d5991d7c81:35bb4dffd4a236f77c851ee2b3e276c3d06fb89c31849cbaad3de95c5131678f9afdc7300e8486586ea3e668cb0928795926648491fd73084b88175bff4d21fb",
+      "tasks": [
+        {
+          "id": "13cd10ac-f077-4549-9bc2-d1dc8b2d56a6",
+          "text": "DSA Notebook",
+          "description": "",
+          "done": true,
+          "priority": "High",
+          "dueDate": "2026-08-03",
+          "estimatedMinutes": 45,
+          "weeklyGoalId": ""
+        },
+        {
+          "id": "9e83293e-4200-47ca-8cb0-07746288566c",
+          "text": "Relax & recharge",
+          "description": "",
+          "done": false,
+          "priority": "Medium",
+          "dueDate": "",
+          "estimatedMinutes": 30,
+          "weeklyGoalId": ""
+        }
+      ],
+      "classes": [
+        {
+          "id": "0d2907bf-5dbc-4a48-b722-254fdff8a918",
+          "subject": "Discrete Structures",
+          "teacher": "Dr. Manmohan Singh Yadav",
+          "room": "206 B1",
+          "day": "Monday",
+          "startTime": "09:00",
+          "endTime": "09:45"
+        },
+        {
+          "id": "74f2d07b-3cee-46d1-a518-510d8d1414f6",
+          "subject": "Logical Skills Building and Soft Skills",
+          "teacher": "Swati Verma",
+          "room": "206 B1",
+          "day": "Monday",
+          "startTime": "09:50",
+          "endTime": "10:35"
+        },
+        {
+          "id": "59e9e5aa-504e-436c-af02-7032189e8653",
+          "subject": "Principles of Operating System",
+          "teacher": "Rosey Jadon",
+          "room": "705 A B2",
+          "day": "Monday",
+          "startTime": "11:30",
+          "endTime": "12:15"
+        },
+        {
+          "id": "df6949bc-c2d1-4b2b-b0d4-d300fe7819cb",
+          "subject": "Computer Networks",
+          "teacher": "Aparna",
+          "room": "206 B1",
+          "day": "Monday",
+          "startTime": "13:00",
+          "endTime": "13:45"
+        },
+        {
+          "id": "054fdcc1-59b7-4199-983f-38bf7077f2b0",
+          "subject": "Logical Skills Building and Soft Skills",
+          "teacher": "Munendra Pal",
+          "room": "205 B1",
+          "day": "Monday",
+          "startTime": "13:50",
+          "endTime": "14:35"
+        },
+        {
+          "id": "6ea5b2a3-cc76-4f4a-9de1-18ea378df443",
+          "subject": "Advanced Data Structure Lab",
+          "teacher": "Sumit Kumar Mishra",
+          "room": "119 A B1",
+          "day": "Monday",
+          "startTime": "14:40",
+          "endTime": "16:15"
+        },
+        {
+          "id": "dbe140d0-3c62-4cdd-87ab-7e24ff0a6e09",
+          "subject": "Computer Organization and Architecture",
+          "teacher": "Mr Deepti Sahu",
+          "room": "206 B1",
+          "day": "Tuesday",
+          "startTime": "09:00",
+          "endTime": "09:45"
+        },
+        {
+          "id": "6d40834f-bca4-493d-a1ad-05fdeb4474da",
+          "subject": "Principles of Operating System",
+          "teacher": "Rosey Jadon",
+          "room": "705 A B2",
+          "day": "Tuesday",
+          "startTime": "12:15",
+          "endTime": "13:00"
+        },
+        {
+          "id": "25cfc21f-a29a-4639-96c7-3de0ef13164c",
+          "subject": "OOPs Using Java",
+          "teacher": "Krishan Kumar",
+          "room": "211 C B1",
+          "day": "Tuesday",
+          "startTime": "14:40",
+          "endTime": "16:15"
+        },
+        {
+          "id": "92099aee-9d8c-4761-bd7a-bbe4bba37ccc",
+          "subject": "Computer Organization and Architecture",
+          "teacher": "Mr Deepti Sahu",
+          "room": "206 B1",
+          "day": "Wednesday",
+          "startTime": "09:50",
+          "endTime": "10:35"
+        },
+        {
+          "id": "116b2fa0-8007-40fc-a8b6-b974068f4c21",
+          "subject": "Discrete Structures",
+          "teacher": "Manmohan Singh Yadav",
+          "room": "505A B3",
+          "day": "Wednesday",
+          "startTime": "12:15",
+          "endTime": "13:00"
+        },
+        {
+          "id": "d76188de-e150-4e75-b70a-bb7813963ca1",
+          "subject": "Advanced Data Structure Lab",
+          "teacher": "Sumit Kumar Mishra",
+          "room": "119 A B1",
+          "day": "Wednesday",
+          "startTime": "14:40",
+          "endTime": "16:15"
+        },
+        {
+          "id": "7b552c7a-a918-451b-a5b8-d14fa1e5ee6c",
+          "subject": "Discrete Structures",
+          "teacher": "Manmohan Singh Yadav",
+          "room": "206 B1",
+          "day": "Thursday",
+          "startTime": "09:50",
+          "endTime": "10:35"
+        },
+        {
+          "id": "d02b23de-ef22-4080-80b5-c1181b9bad5b",
+          "subject": "OOPs Using Java",
+          "teacher": "Krishan Kumar",
+          "room": "119 A B1",
+          "day": "Thursday",
+          "startTime": "10:40",
+          "endTime": "12:15"
+        },
+        {
+          "id": "5c1c4ba4-d368-428d-a007-bbd934abdbb8",
+          "subject": "Logical Skills Building and Soft Skills",
+          "teacher": "Swati Verma",
+          "room": "206 B1",
+          "day": "Thursday",
+          "startTime": "13:00",
+          "endTime": "13:45"
+        },
+        {
+          "id": "7972d39d-1bed-4895-b497-f6ef13d184fd",
+          "subject": "Computer Networks",
+          "teacher": "Aparna",
+          "room": "206 B1",
+          "day": "Thursday",
+          "startTime": "13:50",
+          "endTime": "14:35"
+        },
+        {
+          "id": "9264cf85-674c-4ef0-a254-0320ab8259df",
+          "subject": "Principles of Operating System Lab",
+          "teacher": "Rosey Jadon",
+          "room": "211 C",
+          "day": "Thursday",
+          "startTime": "14:40",
+          "endTime": "16:15"
+        },
+        {
+          "id": "1d7830a6-e8ee-4515-af14-5becd9852625",
+          "subject": "Computer Networks Lab",
+          "teacher": "Aparna",
+          "room": "211 A B1",
+          "day": "Friday",
+          "startTime": "09:00",
+          "endTime": "10:35"
+        },
+        {
+          "id": "608ab7d2-54b7-44d9-b5ac-48bddadeaf32",
+          "subject": "Discrete Structures",
+          "teacher": "Manmohan Singh Yadav",
+          "room": "206 B1",
+          "day": "Friday",
+          "startTime": "10:40",
+          "endTime": "11:25"
+        },
+        {
+          "id": "349b0325-9a2b-47db-b2ee-7ea8fffadf77",
+          "subject": "Computer Organization and Architecture",
+          "teacher": "Mr Deepti Sahu",
+          "room": "206 B1",
+          "day": "Friday",
+          "startTime": "11:30",
+          "endTime": "12:15"
+        },
+        {
+          "id": "276cfda5-0dbb-4663-a038-bd433777c799",
+          "subject": "PBL",
+          "teacher": "Ragini Kumari",
+          "room": "505 A B3",
+          "day": "Friday",
+          "startTime": "13:00",
+          "endTime": "13:45"
+        },
+        {
+          "id": "e9e7b5b7-0e42-4792-82f1-a256fcb039ed",
+          "subject": "Computer Networks",
+          "teacher": "Aparna",
+          "room": "206 B1",
+          "day": "Friday",
+          "startTime": "14:40",
+          "endTime": "15:25"
+        }
+      ],
+      "monthlyGoals": [
+        {
+          "id": "59a652d2-2be0-4d34-8a72-0c733eaffc14",
+          "title": "DSA Seies",
+          "description": "7 videos",
+          "category": "Coding / DSA",
+          "targetMonth": "1",
+          "progress": 0,
+          "completed": false
+        }
+      ],
+      "weeklyGoals": [
+        {
+          "id": "23fc61ed-0086-4e16-bb81-60335aa69438",
+          "title": "DSA Series",
+          "description": "1 videos",
+          "category": "Coding / DSA",
+          "weekStart": "2026-08-03",
+          "weekEnd": "2026-08-10",
+          "monthlyGoalId": "59a652d2-2be0-4d34-8a72-0c733eaffc14",
+          "progress": 0,
+          "completed": false
+        }
+      ],
+      "breakPlans": []
+    }
+  ],
+  "sessions": {
+    "2cc9778a-3570-461c-a09a-c0a339da97c0": "d02670aa-48d7-4482-8f4a-655b090fa01d"
+  }
+}
